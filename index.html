@@ -67,10 +67,14 @@ details td:first-child{color:var(--mute);width:45%}
 #txt{position:absolute;left:0;right:0;top:0;padding:0 6vw;font-weight:700;line-height:1.32;white-space:pre-wrap;text-align:center;will-change:transform;text-shadow:0 2px 6px #000}
 #txt mark{background:none;color:#ffd166}
 #txt .nt{color:#8fb6ff;font-style:italic;font-weight:600;font-size:.62em}
-#guide{position:absolute;left:4px;width:0;height:0;border:9px solid transparent;border-left:12px solid var(--acc);margin-top:-9px;pointer-events:none}
-.bar{position:absolute;left:0;right:0;bottom:0;padding:10px 12px calc(var(--sab) + 14px);display:flex;flex-direction:column;gap:10px;background:linear-gradient(transparent,rgba(0,0,0,.75))}
-.row1,.row2{display:flex;align-items:center;justify-content:space-between;gap:7px}
-.bar button{background:rgba(15,22,56,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);min-width:44px;padding:0 11px}
+#guide{position:absolute;left:4px;width:0;height:0;border:9px solid transparent;border-left:12px solid var(--acc);margin-top:-9px;pointer-events:none;transition:border-color .15s}
+#guide.talk{border-left-color:#3ad68f}
+#txt .w.r{opacity:.42}
+#toast{position:absolute;left:50%;bottom:calc(var(--sab) + 180px);transform:translateX(-50%);background:rgba(7,11,31,.9);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:14px;max-width:calc(100% - 32px);text-align:center;pointer-events:none;transition:opacity .3s}
+#toast.off{opacity:0}
+.bar{position:absolute;left:0;right:0;bottom:0;padding:10px 8px calc(var(--sab) + 14px);display:flex;flex-direction:column;gap:10px;background:linear-gradient(transparent,rgba(0,0,0,.75))}
+.row1,.row2{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.bar button{background:rgba(15,22,56,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);min-width:40px;padding:0 9px}
 .bar button.on{background:var(--acc)}
 #rec{width:78px;height:78px;border-radius:50%;padding:0;background:transparent;border:4px solid #fff;display:grid;place-items:center;flex:none}
 #rec i{display:block;width:58px;height:58px;border-radius:50%;background:var(--rec);transition:all .2s}
@@ -129,6 +133,7 @@ details td:first-child{color:var(--mute);width:45%}
 
   <div class="grid">
     <div class="f"><label>Velocità <b id="vS"></b></label><input id="speed" type="range" min="10" max="200" step="5"></div>
+    <div class="f"><label>Scorrimento</label><select id="vmode"><option value="man">Manuale (velocità fissa)</option><option value="voce">Voce: va solo quando parli</option><option value="parole">Parole: segue il copione (sperimentale)</option></select></div>
     <div class="f"><label>Durata obiettivo</label><select id="target"><option value="0">Libera (usa la velocità)</option><option value="15">15 secondi</option><option value="30">30 secondi</option><option value="45">45 secondi</option><option value="60">60 secondi</option><option value="90">90 secondi</option><option value="120">2 minuti</option><option value="180">3 minuti</option></select></div>
     <div class="f"><label>Testo <b id="vF"></b></label><input id="size" type="range" min="20" max="72" step="2"></div>
     <div class="f"><label>Distanza dall'alto <b id="vT"></b></label><input id="top" type="range" min="-60" max="240" step="5"></div>
@@ -170,6 +175,7 @@ details td:first-child{color:var(--mute);width:45%}
   <div id="nocam" class="hide">Fotocamera spenta: modalità solo testo.</div>
   <div id="prompt"><div id="dim"></div><div id="txt"></div><div id="guide"></div></div>
   <div id="cmp" class="hide">Originale</div>
+  <div id="toast" class="off"></div>
   <div id="cd" class="hide"></div>
 
   <div id="fxp" class="hide">
@@ -189,6 +195,7 @@ details td:first-child{color:var(--mute);width:45%}
   <div class="bar">
    <div class="row1">
     <div id="time" class="idle"><span class="dot"></span><span id="clock">0:00</span><span class="mic" title="Livello del microfono"><i id="lvl"></i></span></div>
+    <button id="modeBtn" aria-label="Modalità di scorrimento">✋</button>
     <button id="up" aria-label="Testo più in alto">▲</button>
     <button id="down" aria-label="Testo più in basso">▼</button>
     <button id="fxBtn" aria-label="Luce e ritocco">✨</button>
@@ -227,7 +234,7 @@ details td:first-child{color:var(--mute);width:45%}
 const $ = id => document.getElementById(id);
 const KEY = 'tp-settings-v1', LKEY = 'tp-scripts-v1';
 const FXDEF = {light:0, warm:0, con:0, beauty:false, skin:50, eyes:40, teeth:40};
-const DEF = {text:'', speed:60, target:0, size:40, height:45, shade:40, top:0, facing:'user', res:'720', count:'3', mirror:false, auto:true};
+const DEF = {text:'', vmode:'man', speed:60, target:0, size:40, height:45, shade:40, top:0, facing:'user', res:'720', count:'3', mirror:false, auto:true};
 let S = {...DEF};
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch(e) {}
 S.fx = {...FXDEF, ...(S.fx || {})};
@@ -274,13 +281,19 @@ $('libDel').onclick = () => {
 };
 
 /* ---------- impostazioni ---------- */
-const fields = ['speed','target','size','top','height','shade','facing','res','count'];
+const fields = ['vmode','speed','target','size','top','height','shade','facing','res','count'];
 const checks = ['mirror','auto'];
 fields.forEach(f => $(f).value = S[f]);
 checks.forEach(f => $(f).checked = S[f]);
 
 const spoken = t => t.replace(/\[[^\]\n]*\]/g, ' ').replace(/\*/g, '');
 function labels(){
+  const ts = $('target');
+  if (S.target > 0 && ![...ts.options].some(o => +o.value === S.target)) {
+    const o = document.createElement('option'); o.value = S.target; o.textContent = S.target + ' secondi';
+    const after = [...ts.options].find(x => +x.value > S.target); ts.insertBefore(o, after || null);
+  }
+  ts.value = S.target;
   $('vS').textContent = S.target > 0 ? 'auto' : S.speed;
   $('vF').textContent = S.size + ' px';
   $('vH').textContent = S.height + '%';
@@ -306,7 +319,64 @@ let wake = null, camMode = true;
 function show(id){ if (id !== 'review') { const o = $('out'); o.pause(); o.currentTime = 0; } ['edit','studio','review'].forEach(s => $(s).classList.toggle('hide', s !== id)); }
 function err(msg){ const e = $('err'); e.textContent = msg; e.classList.toggle('hide', !msg); }
 const esc = t => t.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const markup = t => esc(t).replace(/\[([^\]\n]{1,80})\]/g, '<span class="nt">[$1]</span>').replace(/\*([^*\n]{1,80})\*/g, '<mark>$1</mark>');
+const norm = w => w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+let W = [], spans = [], wIdx = 0, wordTarget = null, heard = 0;
+function buildWords(t){
+  let html = '', hl = false; W = [];
+  const re = /(\[[^\]\n]{1,80}\])|(\s+)|([^\s]+)/g; let m;
+  while ((m = re.exec(t))) {
+    if (m[1]) html += '<span class="nt">' + esc(m[1]) + '</span>';
+    else if (m[2]) html += m[2];
+    else {
+      let w = m[3]; const st = w.startsWith('*'), en = w.length > 1 && w.endsWith('*');
+      if (st) hl = true;
+      const mk = hl; if (en || (st && w.length > 1 && w.slice(1).endsWith('*'))) hl = false;
+      w = w.replace(/\*/g, '');
+      const n = norm(w);
+      if (!n) { html += esc(w); continue; }
+      html += '<span class="w" data-i="' + W.length + '">' + (mk ? '<mark>' + esc(w) + '</mark>' : esc(w)) + '</span>';
+      W.push(n);
+    }
+  }
+  $('txt').innerHTML = html;
+  spans = [...$('txt').querySelectorAll('.w')];
+  resetWords();
+}
+function resetWords(){ wIdx = 0; wordTarget = null; spans.forEach(s => s.classList.remove('r')); }
+function markRead(n){ spans.forEach((s, i) => s.classList.toggle('r', S.vmode === 'parole' && i < n)); }
+const padTop = () => Math.round(S.size * 0.15);
+function syncIdx(){
+  const pt = padTop(); let i = spans.findIndex(s => s.offsetTop - pt >= pos - S.size * 0.5);
+  wIdx = i < 0 ? W.length : i; wordTarget = null; markRead(wIdx);
+}
+function onWords(t){
+  const raw = t.split(/\s+/).map(norm).filter(Boolean);
+  if (!raw.length || !W.length) return;
+  // unisce le parole spezzate dal riconoscimento ("all" + "ai" = "allai")
+  const said = [];
+  raw.forEach(w => { const p = said.length ? said[said.length - 1] + w : ''; if (p && W.includes(p) && !W.includes(w)) said[said.length - 1] = p; else said.push(w); });
+  let best = -1, bestSc = 0;
+  const from = Math.max(0, wIdx - 10), to = Math.min(W.length, wIdx + 45);
+  // prova con l'ultima parola e senza (può essere ancora incompleta)
+  [said.slice(-5), said.slice(-6, -1)].forEach((tail, drop) => {
+    if (!tail.length) return;
+    for (let i = from; i < to; i++) {
+      let sc = 0;
+      for (let k = 0; k < tail.length; k++) {
+        const j = i - k; if (j < 0) break;
+        if (W[j] === tail[tail.length - 1 - k]) sc++; else if (k === 0) { sc = 0; break; }
+      }
+      if (!sc) continue;
+      const ok = sc >= 2 || (W[i].length >= 4 && i >= wIdx && i <= wIdx + 3);
+      const val = sc - Math.abs(i - wIdx) * 0.03 - drop * 0.5;
+      if (ok && val > bestSc) { bestSc = val; best = i; }
+    }
+  });
+  if (best < 0) return;
+  wIdx = best + 1; markRead(wIdx);
+  wordTarget = spans[best].offsetTop - padTop();
+}
+window.tpDebug = { onWords, state: () => ({ wIdx, wordTarget, pos }), forceWords: () => { S.vmode = 'parole'; srOn = true; markRead(wIdx); } };
 
 function layout(){
   const p = $('prompt'), t = $('txt');
@@ -326,12 +396,16 @@ function paint(){
   $('txt').style.transform = `translateY(${-pos}px)` + (S.mirror ? ' scaleX(-1)' : '');
 }
 const rate = () => S.target > 0 ? Math.max(4, maxPos / S.target) : S.speed * (S.size / 40);
+let talking = false;
 function tick(ts){
   if (!running) return;
-  if (last) pos += (ts - last) / 1000 * rate();
+  const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0;
   last = ts;
+  if (S.vmode === 'parole' && srOn) { if (wordTarget !== null) pos += (wordTarget - pos) * Math.min(1, dt * 5); }
+  else if (S.vmode === 'voce' && meterOn) { if (talking) pos += dt * rate(); }
+  else pos += dt * rate();
   paint();
-  if (pos >= maxPos) { setRun(false); return; }
+  if (pos >= maxPos && S.vmode === 'man') { setRun(false); return; }
   requestAnimationFrame(tick);
 }
 function setRun(on){
@@ -339,7 +413,7 @@ function setRun(on){
   $('play').textContent = on ? '❚❚' : '▶';
   if (on) requestAnimationFrame(tick);
 }
-const step = dir => { pos += dir * S.size * 1.32 * 2; paint(); };
+const step = dir => { pos += dir * S.size * 1.32 * 2; paint(); syncIdx(); };
 function faster(d){
   if (S.target > 0) { S.target = Math.min(600, Math.max(10, S.target - d * 5)); $('target').value = S.target; }
   else { S.speed = Math.min(200, Math.max(10, S.speed + d * 5)); $('speed').value = S.speed; }
@@ -362,13 +436,19 @@ function startMeter(){
     micSrc = ac.createMediaStreamSource(new MediaStream([tr]));
     const an = ac.createAnalyser(); an.fftSize = 512; micSrc.connect(an);
     const buf = new Float32Array(an.fftSize), bar = $('lvl');
+    let floor = 0.01, lastVoice = 0;
     meterOn = true;
     const loop = () => {
       if (!meterOn) return;
       an.getFloatTimeDomainData(buf);
       let s = 0, pk = 0;
       for (let i = 0; i < buf.length; i++) { const v = buf[i]; s += v * v; if (Math.abs(v) > pk) pk = Math.abs(v); }
-      const lvl = Math.min(1, Math.sqrt(s / buf.length) * 5);
+      const r = Math.sqrt(s / buf.length), now = performance.now();
+      if (r < floor) floor = r; else floor += (r - floor) * 0.0015;
+      if (r > Math.max(0.012, floor * 3)) lastVoice = now;
+      talking = now - lastVoice < 450;
+      $('guide').classList.toggle('talk', (S.vmode === 'voce' && talking) || (S.vmode === 'parole' && now - heard < 900));
+      const lvl = Math.min(1, r * 5);
       bar.style.height = Math.round(lvl * 100) + '%';
       bar.style.background = pk > 0.97 ? '#ff3b4e' : lvl > 0.06 ? '#3ad68f' : '#9aa6d6';
       requestAnimationFrame(loop);
@@ -377,7 +457,7 @@ function startMeter(){
   } catch(e) {}
 }
 function stopMeter(){
-  meterOn = false; $('lvl').style.height = '0';
+  meterOn = false; talking = false; $('lvl').style.height = '0'; $('guide').classList.remove('talk');
   if (micSrc) { try { micSrc.disconnect(); } catch(e) {} micSrc = null; }
 }
 
@@ -543,6 +623,52 @@ const cmp = on => { fxCompare = on; $('cmp').classList.toggle('hide', !on); };
 $('fxCmp').addEventListener('pointerdown', () => cmp(true));
 ['pointerup','pointerleave','pointercancel'].forEach(t => $('fxCmp').addEventListener(t, () => cmp(false)));
 
+/* ---------- modalità di scorrimento: Manuale, Voce, Parole ---------- */
+const MODES = { man: ['✋', 'Manuale: scorre alla velocità impostata.'], voce: ['🎙', 'Voce: va avanti solo quando parli.'], parole: ['🗣', 'Parole: segue il copione mentre leggi (sperimentale).'] };
+let sr = null, srOn = false, toastT = null;
+function toast(m){ const t = $('toast'); t.textContent = m; t.classList.remove('off'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('off'), 2600); }
+function srStart(){
+  const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!R) return false;
+  if (sr) return true;
+  sr = new R(); sr.lang = 'it-IT'; sr.continuous = true; sr.interimResults = true; sr.maxAlternatives = 1;
+  sr.onresult = e => {
+    let t = ''; for (let i = e.resultIndex; i < e.results.length; i++) t += ' ' + e.results[i][0].transcript;
+    heard = performance.now();
+    if (running) onWords(t);
+  };
+  sr.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+      srStop(); setMode('voce');
+      toast('Riconoscimento vocale non permesso: passo alla modalità Voce. Su iPhone attiva Impostazioni › Generali › Tastiera › Dettatura.');
+    }
+  };
+  sr.onend = () => { if (srOn && sr) setTimeout(() => { try { sr && sr.start(); } catch(e) {} }, 250); };
+  srOn = true;
+  try { sr.start(); } catch(e) {}
+  return true;
+}
+function srStop(){ srOn = false; if (sr) { const r = sr; sr = null; try { r.abort(); } catch(e) {} } }
+async function ensureMic(){
+  if (stream || camMode) return;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); startMeter(); }
+  catch(e) { toast('Senza microfono la modalità Voce non funziona.'); }
+}
+function applyMode(){
+  $('modeBtn').textContent = MODES[S.vmode][0];
+  markRead(S.vmode === 'parole' ? wIdx : 0);
+  if (S.vmode === 'parole') {
+    if (!srStart()) { setMode('voce'); toast('Questo browser non riconosce le parole: uso la modalità Voce.'); return; }
+  } else srStop();
+  if (S.vmode !== 'man') ensureMic();
+}
+function setMode(m){ S.vmode = m; $('vmode').value = m; save(); applyMode(); }
+$('modeBtn').onclick = () => {
+  ensureAC();
+  const k = Object.keys(MODES), m = k[(k.indexOf(S.vmode) + 1) % k.length];
+  setMode(m); toast(MODES[m][1]);
+};
+
 /* ---------- fotocamera ---------- */
 async function startCam(){
   stopCam();
@@ -575,7 +701,7 @@ async function openStudio(withCam){
   if (!S.text.trim()) { err('Scrivi o incolla prima un testo.'); return; }
   err('');
   if (withCam) ensureAC();
-  $('txt').innerHTML = markup(S.text.trim());
+  buildWords(S.text.trim());
   camMode = withCam;
   pos = 0; setRun(false);
   ['rec','flipCam','fxBtn'].forEach(id => $(id).classList.toggle('hide', !withCam));
@@ -586,6 +712,8 @@ async function openStudio(withCam){
   show('studio');
   layout(); labels(); fxLabels();
   keepAwake(true);
+  ensureAC();
+  applyMode();
   if (withCam) {
     if (!navigator.mediaDevices?.getUserMedia) { show('edit'); err('Questo browser non dà accesso alla fotocamera. Apri la pagina in Safari (iPhone) o Chrome (Android), da un indirizzo https.'); return; }
     try { await startCam(); }
@@ -599,7 +727,7 @@ async function openStudio(withCam){
 }
 function closeStudio(){
   if (rec && rec.state !== 'inactive') return;
-  setRun(false); stopCam(); keepAwake(false); show('edit');
+  setRun(false); srStop(); stopCam(); keepAwake(false); show('edit');
 }
 
 /* ---------- registrazione ---------- */
@@ -622,7 +750,7 @@ async function toggleRec(){
   if (type === null) { alertBox('Questo browser non può registrare video. Aggiorna iOS o usa Chrome.'); return; }
   busy = true;
   $('fxp').classList.add('hide'); cmp(false);
-  pos = 0; setRun(false); paint();
+  pos = 0; setRun(false); paint(); resetWords();
   await countdown(+S.count);
   chunks = [];
   let src = stream;
@@ -667,7 +795,7 @@ function finish(){
   $('share').classList.toggle('hide', !canShare);
   dl.classList.toggle('hide', canShare);
   $('info').textContent = `${fmt((Date.now()-recStart)/1000)} · ${(lastBlob.size/1048576).toFixed(1)} MB · ${ext.toUpperCase()}` + (canShare ? ' · tocca "Salva nel telefono" e scegli "Salva video"' : '');
-  stopCam(); keepAwake(false);
+  srStop(); stopCam(); keepAwake(false);
   show('review');
 }
 async function shareVideo(){
@@ -683,7 +811,7 @@ $('openCam').onclick = () => openStudio(true);
 $('openText').onclick = () => openStudio(false);
 $('close').onclick = closeStudio;
 $('play').onclick = () => setRun(!running);
-$('restart').onclick = () => { pos = 0; paint(); };
+$('restart').onclick = () => { pos = 0; paint(); resetWords(); };
 $('slow').onclick = () => faster(-1);
 $('fast').onclick = () => faster(1);
 $('rec').onclick = toggleRec;
@@ -706,7 +834,7 @@ pr.addEventListener('pointermove', e => {
   if (Math.abs(dy) > 4) moved = true;
   if (moved) { pos -= dy; dragY = e.clientY; paint(); }
 });
-pr.addEventListener('pointerup', () => { if (!moved) setRun(!running); dragY = null; });
+pr.addEventListener('pointerup', () => { if (!moved) setRun(!running); else syncIdx(); dragY = null; });
 pr.addEventListener('pointercancel', () => { dragY = null; });
 
 window.addEventListener('resize', () => { if (!$('studio').classList.contains('hide')) layout(); });
@@ -724,7 +852,7 @@ document.addEventListener('keydown', e => {
   else if (k === 'ArrowRight' || k === '+' || k === '=') faster(1);
   else if (k === 'ArrowLeft' || k === '-') faster(-1);
   else if (k === 'r' || k === 'R') toggleRec();
-  else if (k === 'b' || k === 'B' || k === 'Home') { pos = 0; paint(); }
+  else if (k === 'b' || k === 'B' || k === 'Home') { pos = 0; paint(); resetWords(); }
   else if (k === 'Escape') closeStudio();
   else ok = false;
   if (ok) e.preventDefault();
