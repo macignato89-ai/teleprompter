@@ -21,6 +21,7 @@
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overscroll-behavior:none}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 16px;background:var(--card);font-weight:700}
+button:disabled{opacity:.4}
 button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .hide{display:none!important}
 
@@ -28,7 +29,14 @@ button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-vis
 #edit{min-height:100%;padding:calc(var(--sat) + 18px) 16px calc(var(--sab) + 110px);max-width:720px;margin:0 auto}
 h1{font:800 34px/1.05 Syne,sans-serif;margin:0 0 4px}
 .sub{color:var(--mute);margin:0 0 18px}
-textarea{width:100%;min-height:38vh;resize:vertical;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;font-size:17px;line-height:1.5}
+.lib{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:8px}
+.lib input{min-height:40px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px}
+.libb{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.libb button{min-height:38px;padding:0 12px;font-size:14px;flex:1 1 auto}
+.libb button.warn{background:#5a1428}
+textarea{width:100%;min-height:36vh;resize:vertical;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;font-size:17px;line-height:1.5}
+.help{color:var(--mute);font-size:13px;margin:6px 4px 0}
+.help code{color:var(--ink);background:var(--card);border-radius:6px;padding:0 5px}
 .meta{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin:6px 4px 18px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .f{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
@@ -36,8 +44,14 @@ textarea{width:100%;min-height:38vh;resize:vertical;background:var(--card);borde
 .f label b{color:var(--ink)}
 input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 select{width:100%;min-height:40px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px}
+.lib select{background:var(--card)}
 .tg{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px;font-size:15px}
 .tg input{width:22px;height:22px;accent-color:var(--acc)}
+details{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:15px}
+summary{cursor:pointer;font-weight:700}
+details table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
+details td{padding:5px 4px;border-top:1px solid var(--line);vertical-align:top}
+details td:first-child{color:var(--mute);width:45%}
 .go{position:fixed;left:0;right:0;bottom:0;padding:14px 16px calc(var(--sab) + 14px);background:linear-gradient(transparent,var(--bg) 35%);display:flex;gap:10px;max-width:720px;margin:0 auto}
 .go button{flex:1;min-height:56px;font-size:17px}
 .pri{background:var(--acc);color:#fff}
@@ -45,28 +59,40 @@ select{width:100%;min-height:40px;background:var(--bg);border:1px solid var(--li
 
 /* ---------- studio ---------- */
 #studio{position:fixed;inset:0;background:#000;overflow:hidden;touch-action:none}
-#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#cam.mir{transform:scaleX(-1)}
+#cam,#fxc{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mir{transform:scaleX(-1)}
 #prompt{position:absolute;left:0;right:0;top:calc(var(--sat) + var(--off,0px));overflow:hidden;
   -webkit-mask-image:linear-gradient(#000 0,#000 78%,transparent);mask-image:linear-gradient(#000 0,#000 78%,transparent)}
 #dim{position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none;background:linear-gradient(rgba(0,0,0,var(--shade)) 70%,transparent)}
 #txt{position:absolute;left:0;right:0;top:0;padding:0 6vw;font-weight:700;line-height:1.32;white-space:pre-wrap;text-align:center;will-change:transform;text-shadow:0 2px 6px #000}
-#txt.flip{transform-origin:center}
+#txt mark{background:none;color:#ffd166}
+#txt .nt{color:#8fb6ff;font-style:italic;font-weight:600;font-size:.62em}
 #guide{position:absolute;left:4px;width:0;height:0;border:9px solid transparent;border-left:12px solid var(--acc);margin-top:-9px;pointer-events:none}
-.bar{position:absolute;left:0;right:0;bottom:0;padding:10px 14px calc(var(--sab) + 14px);display:flex;flex-direction:column;gap:10px;background:linear-gradient(transparent,rgba(0,0,0,.75))}
-.row1,.row2{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.bar button{background:rgba(15,22,56,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);min-width:48px}
+.bar{position:absolute;left:0;right:0;bottom:0;padding:10px 12px calc(var(--sab) + 14px);display:flex;flex-direction:column;gap:10px;background:linear-gradient(transparent,rgba(0,0,0,.75))}
+.row1,.row2{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.bar button{background:rgba(15,22,56,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);min-width:44px;padding:0 11px}
+.bar button.on{background:var(--acc)}
 #rec{width:78px;height:78px;border-radius:50%;padding:0;background:transparent;border:4px solid #fff;display:grid;place-items:center;flex:none}
 #rec i{display:block;width:58px;height:58px;border-radius:50%;background:var(--rec);transition:all .2s}
 #rec.on i{width:30px;height:30px;border-radius:8px}
-.side{display:flex;gap:8px}
-#time{background:rgba(0,0,0,.55);border-radius:10px;padding:6px 10px;font-weight:700;font-variant-numeric:tabular-nums;display:flex;gap:8px;align-items:center;margin-right:auto}
+.side{display:flex;gap:7px;align-items:center}
+#time{background:rgba(0,0,0,.55);border-radius:10px;padding:6px 9px;font-weight:700;font-variant-numeric:tabular-nums;display:flex;gap:7px;align-items:center;margin-right:auto}
 #time.idle .dot{visibility:hidden}
 #time .dot{width:10px;height:10px;border-radius:50%;background:var(--rec);animation:b 1s infinite}
+.mic{width:7px;height:20px;border-radius:3px;background:rgba(255,255,255,.18);display:flex;align-items:flex-end;overflow:hidden}
+.mic i{display:block;width:100%;height:0;background:#3ad68f}
 @keyframes b{50%{opacity:.2}}
 #cd{position:absolute;inset:0;display:grid;place-items:center;font:800 30vw/1 Syne,sans-serif;text-shadow:0 4px 30px #000;pointer-events:none}
-#spd{font-size:14px;color:var(--mute);min-width:52px;text-align:center}
+#spd{font-size:14px;color:var(--mute);min-width:44px;text-align:center}
 #nocam{position:absolute;left:16px;right:16px;bottom:calc(var(--sab) + 190px);font-size:14px;text-align:center;color:var(--mute)}
+#fxp{position:absolute;left:10px;right:10px;bottom:calc(var(--sab) + 172px);max-height:52vh;overflow:auto;background:rgba(7,11,31,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:18px;padding:12px 14px;touch-action:pan-y}
+#fxp .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+#fxp .hd button{min-height:36px;font-size:14px}
+#fxp label{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin-top:6px}
+#fxp label b{color:var(--ink)}
+#fxp .grp{border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
+#fxmsg{font-size:13px;color:#ffd166;margin:8px 0 0;min-height:1em}
+#cmp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.6);border-radius:10px;padding:6px 12px;font-weight:700;pointer-events:none}
 
 /* ---------- review ---------- */
 #review{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;padding:calc(var(--sat) + 14px) 16px calc(var(--sab) + 14px);gap:12px}
@@ -85,11 +111,25 @@ select{width:100%;min-height:40px;background:var(--bg);border:1px solid var(--li
   <h1>Teleprompter</h1>
   <p class="sub">Scrivi o incolla il testo, poi apri lo studio: leggi sopra l'anteprima e registri video e audio.</p>
   <div id="err" class="err hide"></div>
+
+  <div class="lib">
+    <select id="libSel" aria-label="Copione"></select>
+    <input id="libName" aria-label="Nome del copione" placeholder="Nome del copione">
+  </div>
+  <div class="libb">
+    <button id="libNew">Nuovo</button>
+    <button id="libDup">Duplica</button>
+    <button id="libImp">Importa file</button>
+    <button id="libDel">Elimina</button>
+    <input id="libFile" type="file" accept=".txt,.md,text/plain" class="hide">
+  </div>
   <textarea id="script" placeholder="Incolla qui il copione…"></textarea>
+  <p class="help">Note di regia: <code>[pausa]</code> <code>[sorridi]</code> compaiono piccole e in azzurro, da non leggere. Parole da sottolineare con la voce: <code>*così*</code> diventano gialle.</p>
   <div class="meta"><span id="words">0 parole</span><span id="dur">≈ 0:00 di lettura</span></div>
 
   <div class="grid">
     <div class="f"><label>Velocità <b id="vS"></b></label><input id="speed" type="range" min="10" max="200" step="5"></div>
+    <div class="f"><label>Durata obiettivo</label><select id="target"><option value="0">Libera (usa la velocità)</option><option value="15">15 secondi</option><option value="30">30 secondi</option><option value="45">45 secondi</option><option value="60">60 secondi</option><option value="90">90 secondi</option><option value="120">2 minuti</option><option value="180">3 minuti</option></select></div>
     <div class="f"><label>Testo <b id="vF"></b></label><input id="size" type="range" min="20" max="72" step="2"></div>
     <div class="f"><label>Distanza dall'alto <b id="vT"></b></label><input id="top" type="range" min="-60" max="240" step="5"></div>
     <div class="f"><label>Altezza area testo <b id="vH"></b></label><input id="height" type="range" min="25" max="80" step="5"></div>
@@ -103,6 +143,20 @@ select{width:100%;min-height:40px;background:var(--bg);border:1px solid var(--li
     </div>
   </div>
 
+  <details>
+    <summary>Telecomando Bluetooth e tastiera</summary>
+    <p class="help" style="margin:8px 0 0">Collega il telecomando al telefono da Impostazioni › Bluetooth, poi apri lo studio. Funziona con quelli che si presentano come tastiera (anelli, pedali, telecomandi per presentazioni).</p>
+    <table>
+      <tr><td>Spazio, Invio, K</td><td>Avvia o ferma lo scorrimento</td></tr>
+      <tr><td>Giù, Pagina giù, J</td><td>Avanti di due righe</td></tr>
+      <tr><td>Su, Pagina su</td><td>Indietro di due righe</td></tr>
+      <tr><td>Destra / Sinistra, + / −</td><td>Più veloce / più lento</td></tr>
+      <tr><td>R</td><td>Registra / ferma la registrazione</td></tr>
+      <tr><td>B, Inizio</td><td>Torna all'inizio del testo</td></tr>
+      <tr><td>Esc</td><td>Chiude lo studio</td></tr>
+    </table>
+  </details>
+
   <div class="go">
     <button id="openText">Solo testo</button>
     <button id="openCam" class="pri">Apri lo studio</button>
@@ -112,16 +166,34 @@ select{width:100%;min-height:40px;background:var(--bg);border:1px solid var(--li
 <!-- STUDIO -->
 <section id="studio" class="hide">
   <video id="cam" playsinline muted autoplay></video>
+  <canvas id="fxc" class="hide"></canvas>
   <div id="nocam" class="hide">Fotocamera spenta: modalità solo testo.</div>
   <div id="prompt"><div id="dim"></div><div id="txt"></div><div id="guide"></div></div>
+  <div id="cmp" class="hide">Originale</div>
   <div id="cd" class="hide"></div>
+
+  <div id="fxp" class="hide">
+    <div class="hd"><b>Luce e ritocco</b><span><button id="fxCmp">Tieni premuto: prima</button> <button id="fxReset">Azzera</button></span></div>
+    <label>Luce <b id="fv_light"></b></label><input type="range" min="-30" max="30" step="1" data-fx="light">
+    <label>Calore <b id="fv_warm"></b></label><input type="range" min="-30" max="30" step="1" data-fx="warm">
+    <label>Contrasto <b id="fv_con"></b></label><input type="range" min="-30" max="30" step="1" data-fx="con">
+    <div class="grp">
+      <div class="tg"><span>Ritocco viso</span><input type="checkbox" data-fx="beauty"></div>
+      <label>Pelle più uniforme <b id="fv_skin"></b></label><input type="range" min="0" max="100" step="5" data-fx="skin">
+      <label>Occhiaie più chiare <b id="fv_eyes"></b></label><input type="range" min="0" max="100" step="5" data-fx="eyes">
+      <label>Denti più bianchi <b id="fv_teeth"></b></label><input type="range" min="0" max="100" step="5" data-fx="teeth">
+    </div>
+    <p id="fxmsg"></p>
+  </div>
+
   <div class="bar">
    <div class="row1">
-    <div id="time" class="idle"><span class="dot"></span><span id="clock">0:00</span></div>
+    <div id="time" class="idle"><span class="dot"></span><span id="clock">0:00</span><span class="mic" title="Livello del microfono"><i id="lvl"></i></span></div>
     <button id="up" aria-label="Testo più in alto">▲</button>
     <button id="down" aria-label="Testo più in basso">▼</button>
+    <button id="fxBtn" aria-label="Luce e ritocco">✨</button>
     <button id="flipCam" aria-label="Cambia fotocamera">⟲</button>
-    <button id="close">Chiudi</button>
+    <button id="close" aria-label="Chiudi lo studio">✕</button>
    </div>
    <div class="row2">
     <div class="side">
@@ -153,42 +225,88 @@ select{width:100%;min-height:40px;background:var(--bg);border:1px solid var(--li
 <script>
 {
 const $ = id => document.getElementById(id);
-const KEY = 'tp-settings-v1';
-const DEF = {text:'', speed:60, size:40, height:45, shade:40, top:0, facing:'user', res:'720', count:'3', mirror:false, auto:true};
+const KEY = 'tp-settings-v1', LKEY = 'tp-scripts-v1';
+const FXDEF = {light:0, warm:0, con:0, beauty:false, skin:50, eyes:40, teeth:40};
+const DEF = {text:'', speed:60, target:0, size:40, height:45, shade:40, top:0, facing:'user', res:'720', count:'3', mirror:false, auto:true};
 let S = {...DEF};
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch(e) {}
+S.fx = {...FXDEF, ...(S.fx || {})};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
 
-const fields = ['speed','size','top','height','shade','facing','res','count'];
+/* ---------- libreria copioni ---------- */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+let L = null;
+try { L = JSON.parse(localStorage.getItem(LKEY) || 'null'); } catch(e) {}
+if (!L || !Array.isArray(L.list) || !L.list.length) {
+  L = { list: [{ id: uid(), name: 'Copione 1', text: S.text || '' }] };
+  L.cur = L.list[0].id;
+}
+const saveL = () => { try { localStorage.setItem(LKEY, JSON.stringify(L)); } catch(e) {} };
+const cur = () => L.list.find(x => x.id === L.cur) || L.list[0];
+function renderLib(){
+  const sel = $('libSel'); sel.textContent = '';
+  L.list.forEach(x => { const o = document.createElement('option'); o.value = x.id; o.textContent = x.name || 'Senza titolo'; sel.appendChild(o); });
+  const c = cur(); L.cur = c.id; sel.value = c.id;
+  $('libName').value = c.name; $('script').value = c.text; S.text = c.text;
+  labels();
+}
+function addScript(name, text){
+  const x = { id: uid(), name, text };
+  L.list.unshift(x); L.cur = x.id; saveL(); renderLib();
+}
+$('libSel').onchange = e => { L.cur = e.target.value; saveL(); renderLib(); };
+$('libName').oninput = e => { const c = cur(); c.name = e.target.value; saveL(); const o = $('libSel').selectedOptions[0]; if (o) o.textContent = c.name || 'Senza titolo'; };
+$('libNew').onclick = () => { addScript('Copione ' + (L.list.length + 1), ''); $('script').focus(); };
+$('libDup').onclick = () => { const c = cur(); addScript(c.name + ' (copia)', c.text); };
+$('libImp').onclick = () => $('libFile').click();
+$('libFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const t = await f.text(); addScript(f.name.replace(/\.[^.]+$/, ''), t); e.target.value = '';
+};
+let delArm = 0;
+$('libDel').onclick = () => {
+  const b = $('libDel');
+  if (Date.now() - delArm > 3000) { delArm = Date.now(); b.textContent = 'Conferma eliminazione'; b.classList.add('warn'); setTimeout(() => { b.textContent = 'Elimina'; b.classList.remove('warn'); }, 3000); return; }
+  delArm = 0; b.textContent = 'Elimina'; b.classList.remove('warn');
+  if (L.list.length === 1) { L.list[0].text = ''; L.list[0].name = 'Copione 1'; }
+  else { L.list = L.list.filter(x => x.id !== L.cur); L.cur = L.list[0].id; }
+  saveL(); renderLib();
+};
+
+/* ---------- impostazioni ---------- */
+const fields = ['speed','target','size','top','height','shade','facing','res','count'];
 const checks = ['mirror','auto'];
-$('script').value = S.text;
 fields.forEach(f => $(f).value = S[f]);
 checks.forEach(f => $(f).checked = S[f]);
 
+const spoken = t => t.replace(/\[[^\]\n]*\]/g, ' ').replace(/\*/g, '');
 function labels(){
-  $('vS').textContent = S.speed;
+  $('vS').textContent = S.target > 0 ? 'auto' : S.speed;
   $('vF').textContent = S.size + ' px';
   $('vH').textContent = S.height + '%';
   $('vT').textContent = (S.top > 0 ? '+' : '') + S.top + ' px';
   $('vO').textContent = S.shade + '%';
-  const w = (S.text.trim().match(/\S+/g) || []).length;
+  const w = (spoken(S.text).trim().match(/\S+/g) || []).length;
   $('words').textContent = w + (w === 1 ? ' parola' : ' parole');
   const sec = Math.round(w / 150 * 60);
-  $('dur').textContent = '≈ ' + Math.floor(sec/60) + ':' + String(sec%60).padStart(2,'0') + ' di lettura';
-  $('spd').textContent = S.speed;
+  $('dur').textContent = '≈ ' + fmt(sec) + ' di lettura' + (S.target > 0 ? ' · obiettivo ' + fmt(S.target) : '');
+  $('spd').textContent = S.target > 0 ? S.target + ' s' : S.speed;
 }
-$('script').addEventListener('input', e => { S.text = e.target.value; save(); labels(); });
-fields.forEach(f => $(f).addEventListener('input', e => { S[f] = e.target.type === 'range' ? +e.target.value : e.target.value; save(); labels(); }));
+$('script').addEventListener('input', e => { S.text = e.target.value; cur().text = S.text; saveL(); labels(); });
+fields.forEach(f => $(f).addEventListener('input', e => { S[f] = (e.target.type === 'range' || f === 'target') ? +e.target.value : e.target.value; save(); labels(); }));
 checks.forEach(f => $(f).addEventListener('change', e => { S[f] = e.target.checked; save(); }));
-labels();
+function fmt(s){ return Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2,'0'); }
+renderLib();
 
-/* ---------- studio state ---------- */
-let stream = null, rec = null, chunks = [], recStart = 0, clockT = null;
+/* ---------- studio ---------- */
+let stream = null, rec = null, recCanvasStream = null, chunks = [], recStart = 0, clockT = null;
 let pos = 0, running = false, last = 0, maxPos = 0, blobUrl = null, lastBlob = null, lastName = '';
 let wake = null, camMode = true;
 
 function show(id){ if (id !== 'review') { const o = $('out'); o.pause(); o.currentTime = 0; } ['edit','studio','review'].forEach(s => $(s).classList.toggle('hide', s !== id)); }
 function err(msg){ const e = $('err'); e.textContent = msg; e.classList.toggle('hide', !msg); }
+const esc = t => t.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const markup = t => esc(t).replace(/\[([^\]\n]{1,80})\]/g, '<span class="nt">[$1]</span>').replace(/\*([^*\n]{1,80})\*/g, '<mark>$1</mark>');
 
 function layout(){
   const p = $('prompt'), t = $('txt');
@@ -207,9 +325,10 @@ function paint(){
   pos = Math.min(Math.max(pos, 0), maxPos);
   $('txt').style.transform = `translateY(${-pos}px)` + (S.mirror ? ' scaleX(-1)' : '');
 }
+const rate = () => S.target > 0 ? Math.max(4, maxPos / S.target) : S.speed * (S.size / 40);
 function tick(ts){
   if (!running) return;
-  if (last) pos += (ts - last) / 1000 * S.speed * (S.size / 40);
+  if (last) pos += (ts - last) / 1000 * rate();
   last = ts;
   paint();
   if (pos >= maxPos) { setRun(false); return; }
@@ -220,7 +339,211 @@ function setRun(on){
   $('play').textContent = on ? '❚❚' : '▶';
   if (on) requestAnimationFrame(tick);
 }
+const step = dir => { pos += dir * S.size * 1.32 * 2; paint(); };
+function faster(d){
+  if (S.target > 0) { S.target = Math.min(600, Math.max(10, S.target - d * 5)); $('target').value = S.target; }
+  else { S.speed = Math.min(200, Math.max(10, S.speed + d * 5)); $('speed').value = S.speed; }
+  save(); labels();
+}
 
+/* ---------- livello microfono ---------- */
+let ac = null, micSrc = null, meterOn = false;
+function ensureAC(){
+  try {
+    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+  } catch(e) {}
+}
+function startMeter(){
+  stopMeter();
+  const tr = stream && stream.getAudioTracks()[0];
+  if (!tr || !ac) return;
+  try {
+    micSrc = ac.createMediaStreamSource(new MediaStream([tr]));
+    const an = ac.createAnalyser(); an.fftSize = 512; micSrc.connect(an);
+    const buf = new Float32Array(an.fftSize), bar = $('lvl');
+    meterOn = true;
+    const loop = () => {
+      if (!meterOn) return;
+      an.getFloatTimeDomainData(buf);
+      let s = 0, pk = 0;
+      for (let i = 0; i < buf.length; i++) { const v = buf[i]; s += v * v; if (Math.abs(v) > pk) pk = Math.abs(v); }
+      const lvl = Math.min(1, Math.sqrt(s / buf.length) * 5);
+      bar.style.height = Math.round(lvl * 100) + '%';
+      bar.style.background = pk > 0.97 ? '#ff3b4e' : lvl > 0.06 ? '#3ad68f' : '#9aa6d6';
+      requestAnimationFrame(loop);
+    };
+    loop();
+  } catch(e) {}
+}
+function stopMeter(){
+  meterOn = false; $('lvl').style.height = '0';
+  if (micSrc) { try { micSrc.disconnect(); } catch(e) {} micSrc = null; }
+}
+
+/* ---------- luce, colore e ritocco (WebGL + MediaPipe) ---------- */
+const fxActive = () => !!(S.fx.light || S.fx.warm || S.fx.con || S.fx.beauty);
+let gl = null, glProg = null, texV = null, texM = null, U = {}, maskC = null, maskX = null;
+let fxRun = false, fxCompare = false, lm = null, lmLoading = null, lastLm = null, lastDet = 0, noFace = 0;
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3';
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+const OVAL = [10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
+const EYE_R = [33,7,163,144,145,153,154,155,133,173,157,158,159,160,161,246];
+const EYE_L = [263,249,390,373,374,380,381,382,362,398,384,385,386,387,388,466];
+const BROW_R = [46,53,52,65,55,107,66,105,63,70];
+const BROW_L = [276,283,282,295,285,336,296,334,293,300];
+const LIPS = [61,146,91,181,84,17,314,405,321,375,291,409,270,269,267,0,37,39,40,185];
+const MOUTH = [78,95,88,178,87,14,317,402,318,324,308,415,310,311,312,13,82,81,80,191];
+const LID_R = [33,7,163,144,145,153,154,155,133];
+const LID_L = [362,382,381,380,374,373,390,249,263];
+
+const VS = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
+const FS = `precision mediump float;varying vec2 v;
+uniform sampler2D uT,uM;uniform vec2 uPx,uMp;uniform float uStep,uLight,uWarm,uCon,uSkin,uEyes,uTeeth;
+float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
+void main(){
+ vec3 c=texture2D(uT,v).rgb;
+ vec3 m=(texture2D(uM,v).rgb*2.+texture2D(uM,v+vec2(uMp.x,0.)).rgb+texture2D(uM,v-vec2(uMp.x,0.)).rgb+texture2D(uM,v+vec2(0.,uMp.y)).rgb+texture2D(uM,v-vec2(0.,uMp.y)).rgb)/6.;
+ if(uSkin>0.&&m.r>.02){
+  vec3 s=c;float w=1.;
+  for(int i=-2;i<=2;i++){for(int j=-2;j<=2;j++){
+   if(i==0&&j==0)continue;
+   vec3 q=texture2D(uT,v+vec2(float(i),float(j))*uPx*uStep).rgb;
+   vec3 d=q-c;float k=exp(-dot(d,d)*45.);
+   s+=q*k;w+=k;}}
+  c=mix(c,s/w,clamp(m.r*uSkin,0.,1.));
+ }
+ if(uEyes>0.&&m.g>.02){
+  float k=m.g*uEyes;
+  vec3 up=c*1.16+.035;up.r-=.01;
+  c=mix(c,up,clamp(k,0.,1.));
+ }
+ if(uTeeth>0.&&m.b>.02){
+  float l=lum(c);float sat=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));
+  float k=m.b*uTeeth*smoothstep(.28,.55,l)*(1.-smoothstep(.18,.42,sat));
+  vec3 wt=vec3(l*1.1+.05)+vec3(-.015,0.,.02);
+  c=mix(c,wt,clamp(k,0.,1.));
+ }
+ c+=uLight;
+ c=(c-.5)*uCon+.5;
+ c.r+=uWarm*.07;c.b-=uWarm*.07;
+ gl_FragColor=vec4(clamp(c,0.,1.),1.);
+}`;
+function glInit(){
+  const c = $('fxc');
+  gl = c.getContext('webgl', { preserveDrawingBuffer: true, premultipliedAlpha: false, antialias: false });
+  if (!gl) throw new Error('nogl');
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+  glProg = gl.createProgram();
+  gl.attachShader(glProg, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(glProg, sh(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(glProg); gl.useProgram(glProg);
+  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  const pl = gl.getAttribLocation(glProg, 'p'); gl.enableVertexAttribArray(pl); gl.vertexAttribPointer(pl, 2, gl.FLOAT, false, 0, 0);
+  const mk = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE));
+    [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, gl.LINEAR)); return t; };
+  texV = mk(); texM = mk();
+  ['uT','uM','uPx','uMp','uStep','uLight','uWarm','uCon','uSkin','uEyes','uTeeth'].forEach(n => U[n] = gl.getUniformLocation(glProg, n));
+  gl.uniform1i(U.uT, 0); gl.uniform1i(U.uM, 1);
+  maskC = document.createElement('canvas'); maskX = maskC.getContext('2d');
+}
+function drawMask(P){
+  const W = maskC.width, H = maskC.height, x = maskX;
+  x.globalCompositeOperation = 'source-over'; x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+  if (!P) return;
+  const pt = i => [P[i].x * W, P[i].y * H];
+  const fill = (pts, col, op) => { x.globalCompositeOperation = op; x.fillStyle = col; x.beginPath(); pts.forEach((p, k) => k ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.fill(); };
+  fill(OVAL.map(pt), '#f00', 'source-over');
+  [EYE_R, EYE_L, BROW_R, BROW_L, LIPS].forEach(ids => fill(ids.map(pt), '#000', 'source-over'));
+  [[LID_R, 33, 133], [LID_L, 362, 263]].forEach(([ids, a, b]) => {
+    const A = pt(a), B = pt(b), ew = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1;
+    const dx = (B[0] - A[0]) / ew, dy = (B[1] - A[1]) / ew, nx = -dy, ny = dx;
+    const lid = ids.map(pt);
+    const top = lid.map(p => [p[0] + nx * ew * .1, p[1] + ny * ew * .1]);
+    const bot = lid.map(p => [p[0] + nx * ew * .5, p[1] + ny * ew * .5]).reverse();
+    fill(top.concat(bot), '#0f0', 'lighter');
+  });
+  fill(MOUTH.map(pt), '#00f', 'lighter');
+}
+function drawFx(){
+  const v = $('cam'), c = $('fxc');
+  if (v.readyState < 2 || !v.videoWidth) return;
+  if (c.width !== v.videoWidth || c.height !== v.videoHeight) {
+    c.width = v.videoWidth; c.height = v.videoHeight; gl.viewport(0, 0, c.width, c.height);
+    maskC.width = 96; maskC.height = Math.round(96 * c.height / c.width);
+  }
+  const B = S.fx.beauty && !!lm && !fxCompare;
+  if (B) {
+    const now = performance.now();
+    if (now - lastDet > 40) {
+      lastDet = now;
+      try { const r = lm.detectForVideo(v, now); lastLm = (r.faceLandmarks && r.faceLandmarks[0]) || null; } catch(e) {}
+      noFace = lastLm ? 0 : noFace + 1;
+      if (noFace === 15) fxMsg('Volto non trovato: guarda verso la fotocamera, con più luce.', true);
+      if (noFace === 0 && $('fxmsg').dataset.face) fxMsg('');
+    }
+  }
+  drawMask(B ? lastLm : null);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texV);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texM);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, maskC);
+  const off = fxCompare;
+  gl.uniform2f(U.uPx, 1 / c.width, 1 / c.height);
+  gl.uniform2f(U.uMp, 1.2 / maskC.width, 1.2 / maskC.height);
+  gl.uniform1f(U.uStep, Math.max(1.5, c.width / 260));
+  gl.uniform1f(U.uLight, off ? 0 : S.fx.light / 100 * .6);
+  gl.uniform1f(U.uWarm, off ? 0 : S.fx.warm / 30);
+  gl.uniform1f(U.uCon, off ? 1 : 1 + S.fx.con / 100);
+  gl.uniform1f(U.uSkin, B ? S.fx.skin / 100 : 0);
+  gl.uniform1f(U.uEyes, B ? S.fx.eyes / 100 * .9 : 0);
+  gl.uniform1f(U.uTeeth, B ? S.fx.teeth / 100 : 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+function fxLoop(){ if (!fxRun) return; try { drawFx(); } catch(e) { console.error(e); } requestAnimationFrame(fxLoop); }
+function fxMsg(m, face){ const e = $('fxmsg'); e.textContent = m; if (face) e.dataset.face = 1; else delete e.dataset.face; }
+function loadLm(){
+  if (lm || lmLoading) return;
+  fxMsg('Carico il ritocco… la prima volta scarica circa 18 MB.');
+  lmLoading = (async () => {
+    const { FaceLandmarker, FilesetResolver } = await import(MP + '/vision_bundle.mjs');
+    const fs = await FilesetResolver.forVisionTasks(MP + '/wasm');
+    const opt = d => ({ baseOptions: { modelAssetPath: MODEL, delegate: d }, runningMode: 'VIDEO', numFaces: 1 });
+    try { lm = await FaceLandmarker.createFromOptions(fs, opt('GPU')); }
+    catch(e) { lm = await FaceLandmarker.createFromOptions(fs, opt('CPU')); }
+    fxMsg('Ritocco pronto.');
+  })().catch(e => { console.error(e); lmLoading = null; fxMsg('Ritocco non caricato: controlla la connessione e riattivalo.'); });
+}
+function updateFx(){
+  const on = camMode && !!stream && fxActive();
+  if (on && !gl) { try { glInit(); } catch(e) { fxMsg('Effetti non disponibili su questo browser.'); return; } }
+  $('fxc').classList.toggle('hide', !on);
+  $('cam').style.opacity = on ? 0 : 1;
+  $('fxBtn').classList.toggle('on', fxActive());
+  if (on && !fxRun) { fxRun = true; requestAnimationFrame(fxLoop); }
+  if (!on) fxRun = false;
+  if (S.fx.beauty) loadLm();
+}
+function fxLabels(){
+  document.querySelectorAll('[data-fx]').forEach(el => {
+    const k = el.dataset.fx;
+    if (el.type === 'checkbox') el.checked = !!S.fx[k]; else el.value = S.fx[k];
+    const b = $('fv_' + k); if (b) b.textContent = (k === 'light' || k === 'warm' || k === 'con') && S.fx[k] > 0 ? '+' + S.fx[k] : S.fx[k];
+  });
+}
+document.querySelectorAll('[data-fx]').forEach(el => el.addEventListener('input', () => {
+  const k = el.dataset.fx;
+  S.fx[k] = el.type === 'checkbox' ? el.checked : +el.value;
+  save(); fxLabels(); updateFx();
+}));
+$('fxReset').onclick = () => { S.fx = {...FXDEF}; save(); fxLabels(); updateFx(); fxMsg(''); };
+$('fxBtn').onclick = () => { $('fxp').classList.toggle('hide'); fxLabels(); };
+const cmp = on => { fxCompare = on; $('cmp').classList.toggle('hide', !on); };
+$('fxCmp').addEventListener('pointerdown', () => cmp(true));
+['pointerup','pointerleave','pointercancel'].forEach(t => $('fxCmp').addEventListener(t, () => cmp(false)));
+
+/* ---------- fotocamera ---------- */
 async function startCam(){
   stopCam();
   const h = +S.res, w = Math.round(h * 16 / 9);
@@ -230,10 +553,14 @@ async function startCam(){
   });
   const v = $('cam');
   v.srcObject = stream;
-  v.classList.toggle('mir', S.facing === 'user');
+  const m = S.facing === 'user';
+  v.classList.toggle('mir', m); $('fxc').classList.toggle('mir', m);
   await v.play().catch(()=>{});
+  startMeter();
+  updateFx();
 }
 function stopCam(){
+  stopMeter(); fxRun = false;
   if (stream) stream.getTracks().forEach(t => t.stop());
   stream = null; $('cam').srcObject = null;
 }
@@ -247,15 +574,17 @@ async function keepAwake(on){
 async function openStudio(withCam){
   if (!S.text.trim()) { err('Scrivi o incolla prima un testo.'); return; }
   err('');
-  $('txt').textContent = S.text.trim();
+  if (withCam) ensureAC();
+  $('txt').innerHTML = markup(S.text.trim());
   camMode = withCam;
   pos = 0; setRun(false);
-  $('rec').classList.toggle('hide', !withCam);
-  $('flipCam').classList.toggle('hide', !withCam);
+  ['rec','flipCam','fxBtn'].forEach(id => $(id).classList.toggle('hide', !withCam));
+  $('fxp').classList.add('hide');
   $('nocam').classList.toggle('hide', withCam);
   $('cam').classList.toggle('hide', !withCam);
+  $('fxc').classList.add('hide');
   show('studio');
-  layout();
+  layout(); labels(); fxLabels();
   keepAwake(true);
   if (withCam) {
     if (!navigator.mediaDevices?.getUserMedia) { show('edit'); err('Questo browser non dà accesso alla fotocamera. Apri la pagina in Safari (iPhone) o Chrome (Android), da un indirizzo https.'); return; }
@@ -273,33 +602,38 @@ function closeStudio(){
   setRun(false); stopCam(); keepAwake(false); show('edit');
 }
 
+/* ---------- registrazione ---------- */
 function pickType(){
   const list = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
   if (!window.MediaRecorder) return null;
   return list.find(t => MediaRecorder.isTypeSupported?.(t)) || '';
 }
-function fmt(s){ return Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2,'0'); }
-
 async function countdown(n){
   const c = $('cd');
   for (let i = n; i > 0; i--) { c.textContent = i; c.classList.remove('hide'); await new Promise(r => setTimeout(r, 1000)); }
   c.classList.add('hide');
 }
-
 let busy = false;
 async function toggleRec(){
-  if (busy) return;
+  if (busy || !camMode) return;
   if (rec && rec.state === 'recording') { rec.stop(); return; }
   if (!stream) return;
   const type = pickType();
   if (type === null) { alertBox('Questo browser non può registrare video. Aggiorna iOS o usa Chrome.'); return; }
   busy = true;
+  $('fxp').classList.add('hide'); cmp(false);
   pos = 0; setRun(false); paint();
   await countdown(+S.count);
   chunks = [];
+  let src = stream;
+  recCanvasStream = null;
+  if (fxRun && $('fxc').captureStream) {
+    recCanvasStream = $('fxc').captureStream(30);
+    src = new MediaStream([...recCanvasStream.getVideoTracks(), ...stream.getAudioTracks()]);
+  }
   try {
-    rec = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: S.res === '1080' ? 8e6 : 5e6 } : undefined);
-  } catch(e) { rec = new MediaRecorder(stream); }
+    rec = new MediaRecorder(src, type ? { mimeType: type, videoBitsPerSecond: S.res === '1080' ? 8e6 : 5e6 } : undefined);
+  } catch(e) { rec = new MediaRecorder(src); }
   rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
   rec.onstop = finish;
   rec.start(1000);
@@ -307,7 +641,7 @@ async function toggleRec(){
   recStart = Date.now();
   $('rec').classList.add('on');
   $('time').classList.remove('idle');
-  $('flipCam').disabled = $('close').disabled = true;
+  ['flipCam','close','fxBtn'].forEach(id => $(id).disabled = true);
   clockT = setInterval(() => $('clock').textContent = fmt((Date.now() - recStart)/1000), 250);
   if (S.auto) setRun(true);
 }
@@ -318,7 +652,8 @@ function finish(){
   setRun(false);
   $('rec').classList.remove('on');
   $('time').classList.add('idle'); $('clock').textContent = '0:00';
-  $('flipCam').disabled = $('close').disabled = false;
+  ['flipCam','close','fxBtn'].forEach(id => $(id).disabled = false);
+  if (recCanvasStream) { recCanvasStream.getTracks().forEach(t => t.stop()); recCanvasStream = null; }
   const type = rec.mimeType || chunks[0]?.type || 'video/mp4';
   const ext = type.includes('mp4') ? 'mp4' : 'webm';
   lastBlob = new Blob(chunks, { type: type.split(';')[0] });
@@ -335,7 +670,6 @@ function finish(){
   stopCam(); keepAwake(false);
   show('review');
 }
-
 async function shareVideo(){
   try {
     await navigator.share({ files: [new File([lastBlob], lastName, { type: lastBlob.type })] });
@@ -344,23 +678,25 @@ async function shareVideo(){
   }
 }
 
-/* ---------- events ---------- */
+/* ---------- eventi ---------- */
 $('openCam').onclick = () => openStudio(true);
 $('openText').onclick = () => openStudio(false);
 $('close').onclick = closeStudio;
 $('play').onclick = () => setRun(!running);
 $('restart').onclick = () => { pos = 0; paint(); };
-$('slow').onclick = () => { S.speed = Math.max(10, S.speed - 5); $('speed').value = S.speed; save(); labels(); };
-$('fast').onclick = () => { S.speed = Math.min(200, S.speed + 5); $('speed').value = S.speed; save(); labels(); };
+$('slow').onclick = () => faster(-1);
+$('fast').onclick = () => faster(1);
 $('rec').onclick = toggleRec;
-$('flipCam').onclick = async () => { S.facing = S.facing === 'user' ? 'environment' : 'user'; $('facing').value = S.facing; save(); try { await startCam(); } catch(e) {} };
+$('flipCam').onclick = async () => { ensureAC(); S.facing = S.facing === 'user' ? 'environment' : 'user'; $('facing').value = S.facing; save(); try { await startCam(); } catch(e) {} };
 $('share').onclick = shareVideo;
 $('up').onclick = () => { S.top = Math.max(-60, S.top - 10); $('top').value = S.top; save(); labels(); layout(); };
 $('down').onclick = () => { S.top = Math.min(240, S.top + 10); $('top').value = S.top; save(); labels(); layout(); };
 $('again').onclick = () => openStudio(true);
 $('back').onclick = () => { $('out').pause(); show('edit'); };
+/* i pulsanti non restano selezionati: così Spazio/Invio del telecomando non li ripremono */
+$('studio').addEventListener('click', e => { if (e.target.closest('button')) setTimeout(() => document.activeElement?.blur?.(), 0); });
 
-/* drag on the text to move it, tap to pause/resume */
+/* trascina il testo per spostarlo, tocca per fermarlo o farlo ripartire */
 let dragY = null, moved = false;
 const pr = $('prompt');
 pr.addEventListener('pointerdown', e => { dragY = e.clientY; moved = false; pr.setPointerCapture(e.pointerId); });
@@ -375,11 +711,23 @@ pr.addEventListener('pointercancel', () => { dragY = null; });
 
 window.addEventListener('resize', () => { if (!$('studio').classList.contains('hide')) layout(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && stream) keepAwake(true); });
+
+/* telecomando Bluetooth e tastiera */
 document.addEventListener('keydown', e => {
   if ($('studio').classList.contains('hide')) return;
-  if (e.code === 'Space') { e.preventDefault(); setRun(!running); }
-  if (e.key === 'ArrowUp') { pos -= 40; paint(); }
-  if (e.key === 'ArrowDown') { pos += 40; paint(); }
+  if (e.target.matches && e.target.matches('input,select,textarea')) return;
+  const k = e.key;
+  let ok = true;
+  if (k === ' ' || k === 'Enter' || k === 'k' || k === 'K' || k === 'MediaPlayPause') setRun(!running);
+  else if (k === 'ArrowDown' || k === 'PageDown' || k === 'j' || k === 'J' || k === 'MediaTrackNext') step(1);
+  else if (k === 'ArrowUp' || k === 'PageUp' || k === 'MediaTrackPrevious') step(-1);
+  else if (k === 'ArrowRight' || k === '+' || k === '=') faster(1);
+  else if (k === 'ArrowLeft' || k === '-') faster(-1);
+  else if (k === 'r' || k === 'R') toggleRec();
+  else if (k === 'b' || k === 'B' || k === 'Home') { pos = 0; paint(); }
+  else if (k === 'Escape') closeStudio();
+  else ok = false;
+  if (ok) e.preventDefault();
 });
 }
 </script>
