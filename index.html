@@ -47,26 +47,26 @@ select{width:100%;min-height:40px;background:var(--bg);border:1px solid var(--li
 #studio{position:fixed;inset:0;background:#000;overflow:hidden;touch-action:none}
 #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #cam.mir{transform:scaleX(-1)}
-#prompt{position:absolute;left:0;right:0;top:calc(var(--sat) + 60px);overflow:hidden;
-  background:linear-gradient(rgba(0,0,0,var(--shade)) 80%,transparent);
-  -webkit-mask-image:linear-gradient(transparent 0,#000 12%,#000 82%,transparent);mask-image:linear-gradient(transparent 0,#000 12%,#000 82%,transparent)}
+#prompt{position:absolute;left:0;right:0;top:calc(var(--sat) + var(--off,0px));overflow:hidden;
+  -webkit-mask-image:linear-gradient(#000 0,#000 78%,transparent);mask-image:linear-gradient(#000 0,#000 78%,transparent)}
+#dim{position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none;background:linear-gradient(rgba(0,0,0,var(--shade)) 70%,transparent)}
 #txt{position:absolute;left:0;right:0;top:0;padding:0 6vw;font-weight:700;line-height:1.32;white-space:pre-wrap;text-align:center;will-change:transform;text-shadow:0 2px 6px #000}
 #txt.flip{transform-origin:center}
 #guide{position:absolute;left:4px;width:0;height:0;border:9px solid transparent;border-left:12px solid var(--acc);margin-top:-9px;pointer-events:none}
-.bar{position:absolute;left:0;right:0;bottom:0;padding:12px 14px calc(var(--sab) + 14px);display:flex;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(transparent,rgba(0,0,0,.7))}
+.bar{position:absolute;left:0;right:0;bottom:0;padding:10px 14px calc(var(--sab) + 14px);display:flex;flex-direction:column;gap:10px;background:linear-gradient(transparent,rgba(0,0,0,.75))}
+.row1,.row2{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .bar button{background:rgba(15,22,56,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);min-width:48px}
 #rec{width:78px;height:78px;border-radius:50%;padding:0;background:transparent;border:4px solid #fff;display:grid;place-items:center;flex:none}
 #rec i{display:block;width:58px;height:58px;border-radius:50%;background:var(--rec);transition:all .2s}
 #rec.on i{width:30px;height:30px;border-radius:8px}
 .side{display:flex;gap:8px}
-#top{position:absolute;right:12px;top:calc(var(--sat) + 10px);display:flex;gap:8px;z-index:3}
-#top button{background:rgba(15,22,56,.82);min-width:44px;padding:0 12px;font-size:14px}
-#time{position:absolute;left:12px;top:calc(var(--sat) + 10px);z-index:3;background:rgba(0,0,0,.55);border-radius:10px;padding:6px 10px;font-weight:700;font-variant-numeric:tabular-nums;display:flex;gap:8px;align-items:center}
+#time{background:rgba(0,0,0,.55);border-radius:10px;padding:6px 10px;font-weight:700;font-variant-numeric:tabular-nums;display:flex;gap:8px;align-items:center;margin-right:auto}
+#time.idle .dot{visibility:hidden}
 #time .dot{width:10px;height:10px;border-radius:50%;background:var(--rec);animation:b 1s infinite}
 @keyframes b{50%{opacity:.2}}
 #cd{position:absolute;inset:0;display:grid;place-items:center;font:800 30vw/1 Syne,sans-serif;text-shadow:0 4px 30px #000;pointer-events:none}
 #spd{font-size:14px;color:var(--mute);min-width:52px;text-align:center}
-#nocam{position:absolute;left:16px;right:16px;bottom:calc(var(--sab) + 110px);font-size:14px;text-align:center;color:var(--mute)}
+#nocam{position:absolute;left:16px;right:16px;bottom:calc(var(--sab) + 190px);font-size:14px;text-align:center;color:var(--mute)}
 
 /* ---------- review ---------- */
 #review{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;padding:calc(var(--sat) + 14px) 16px calc(var(--sab) + 14px);gap:12px}
@@ -91,6 +91,7 @@ select{width:100%;min-height:40px;background:var(--bg);border:1px solid var(--li
   <div class="grid">
     <div class="f"><label>Velocità <b id="vS"></b></label><input id="speed" type="range" min="10" max="200" step="5"></div>
     <div class="f"><label>Testo <b id="vF"></b></label><input id="size" type="range" min="20" max="72" step="2"></div>
+    <div class="f"><label>Distanza dall'alto <b id="vT"></b></label><input id="top" type="range" min="-60" max="240" step="5"></div>
     <div class="f"><label>Altezza area testo <b id="vH"></b></label><input id="height" type="range" min="25" max="80" step="5"></div>
     <div class="f"><label>Scurimento <b id="vO"></b></label><input id="shade" type="range" min="0" max="90" step="5"></div>
     <div class="f"><label>Fotocamera</label><select id="facing"><option value="user">Frontale (selfie)</option><option value="environment">Posteriore</option></select></div>
@@ -112,14 +113,17 @@ select{width:100%;min-height:40px;background:var(--bg);border:1px solid var(--li
 <section id="studio" class="hide">
   <video id="cam" playsinline muted autoplay></video>
   <div id="nocam" class="hide">Fotocamera spenta: modalità solo testo.</div>
-  <div id="prompt"><div id="txt"></div><div id="guide"></div></div>
-  <div id="time" class="hide"><span class="dot"></span><span id="clock">0:00</span></div>
-  <div id="top">
-    <button id="flipCam" aria-label="Cambia fotocamera">⟲</button>
-    <button id="close">Chiudi</button>
-  </div>
+  <div id="prompt"><div id="dim"></div><div id="txt"></div><div id="guide"></div></div>
   <div id="cd" class="hide"></div>
   <div class="bar">
+   <div class="row1">
+    <div id="time" class="idle"><span class="dot"></span><span id="clock">0:00</span></div>
+    <button id="up" aria-label="Testo più in alto">▲</button>
+    <button id="down" aria-label="Testo più in basso">▼</button>
+    <button id="flipCam" aria-label="Cambia fotocamera">⟲</button>
+    <button id="close">Chiudi</button>
+   </div>
+   <div class="row2">
     <div class="side">
       <button id="restart" aria-label="Torna all'inizio">⏮</button>
       <button id="play" aria-label="Avvia o ferma lo scorrimento">▶</button>
@@ -130,6 +134,7 @@ select{width:100%;min-height:40px;background:var(--bg);border:1px solid var(--li
       <span id="spd"></span>
       <button id="fast" aria-label="Più veloce">+</button>
     </div>
+   </div>
   </div>
 </section>
 
@@ -149,12 +154,12 @@ select{width:100%;min-height:40px;background:var(--bg);border:1px solid var(--li
 {
 const $ = id => document.getElementById(id);
 const KEY = 'tp-settings-v1';
-const DEF = {text:'', speed:60, size:40, height:45, shade:55, facing:'user', res:'720', count:'3', mirror:false, auto:true};
+const DEF = {text:'', speed:60, size:40, height:45, shade:40, top:0, facing:'user', res:'720', count:'3', mirror:false, auto:true};
 let S = {...DEF};
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch(e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
 
-const fields = ['speed','size','height','shade','facing','res','count'];
+const fields = ['speed','size','top','height','shade','facing','res','count'];
 const checks = ['mirror','auto'];
 $('script').value = S.text;
 fields.forEach(f => $(f).value = S[f]);
@@ -164,6 +169,7 @@ function labels(){
   $('vS').textContent = S.speed;
   $('vF').textContent = S.size + ' px';
   $('vH').textContent = S.height + '%';
+  $('vT').textContent = (S.top > 0 ? '+' : '') + S.top + ' px';
   $('vO').textContent = S.shade + '%';
   const w = (S.text.trim().match(/\S+/g) || []).length;
   $('words').textContent = w + (w === 1 ? ' parola' : ' parole');
@@ -181,18 +187,20 @@ let stream = null, rec = null, chunks = [], recStart = 0, clockT = null;
 let pos = 0, running = false, last = 0, maxPos = 0, blobUrl = null, lastBlob = null, lastName = '';
 let wake = null, camMode = true;
 
-function show(id){ ['edit','studio','review'].forEach(s => $(s).classList.toggle('hide', s !== id)); }
+function show(id){ if (id !== 'review') { const o = $('out'); o.pause(); o.currentTime = 0; } ['edit','studio','review'].forEach(s => $(s).classList.toggle('hide', s !== id)); }
 function err(msg){ const e = $('err'); e.textContent = msg; e.classList.toggle('hide', !msg); }
 
 function layout(){
   const p = $('prompt'), t = $('txt');
+  p.style.setProperty('--off', S.top + 'px');
   p.style.height = (camMode ? S.height : 75) + '%';
   p.style.setProperty('--shade', S.shade/100);
+  const pt = Math.round(S.size * 0.15), pb = p.clientHeight;
   t.style.fontSize = S.size + 'px';
-  t.style.paddingTop = (p.clientHeight * 0.35) + 'px';
-  t.style.paddingBottom = (p.clientHeight * 0.7) + 'px';
-  $('guide').style.top = (p.clientHeight * 0.35 + S.size * 0.66) + 'px';
-  maxPos = Math.max(0, t.scrollHeight - p.clientHeight * 0.4);
+  t.style.paddingTop = pt + 'px';
+  t.style.paddingBottom = pb + 'px';
+  $('guide').style.top = (pt + S.size * 0.66) + 'px';
+  maxPos = Math.max(0, t.scrollHeight - pb - pt - S.size * 1.32);
   paint();
 }
 function paint(){
@@ -239,7 +247,7 @@ async function keepAwake(on){
 async function openStudio(withCam){
   if (!S.text.trim()) { err('Scrivi o incolla prima un testo.'); return; }
   err('');
-  $('txt').textContent = S.text;
+  $('txt').textContent = S.text.trim();
   camMode = withCam;
   pos = 0; setRun(false);
   $('rec').classList.toggle('hide', !withCam);
@@ -298,7 +306,7 @@ async function toggleRec(){
   busy = false;
   recStart = Date.now();
   $('rec').classList.add('on');
-  $('time').classList.remove('hide');
+  $('time').classList.remove('idle');
   $('flipCam').disabled = $('close').disabled = true;
   clockT = setInterval(() => $('clock').textContent = fmt((Date.now() - recStart)/1000), 250);
   if (S.auto) setRun(true);
@@ -309,7 +317,7 @@ function finish(){
   clearInterval(clockT);
   setRun(false);
   $('rec').classList.remove('on');
-  $('time').classList.add('hide');
+  $('time').classList.add('idle'); $('clock').textContent = '0:00';
   $('flipCam').disabled = $('close').disabled = false;
   const type = rec.mimeType || chunks[0]?.type || 'video/mp4';
   const ext = type.includes('mp4') ? 'mp4' : 'webm';
@@ -347,6 +355,8 @@ $('fast').onclick = () => { S.speed = Math.min(200, S.speed + 5); $('speed').val
 $('rec').onclick = toggleRec;
 $('flipCam').onclick = async () => { S.facing = S.facing === 'user' ? 'environment' : 'user'; $('facing').value = S.facing; save(); try { await startCam(); } catch(e) {} };
 $('share').onclick = shareVideo;
+$('up').onclick = () => { S.top = Math.max(-60, S.top - 10); $('top').value = S.top; save(); labels(); layout(); };
+$('down').onclick = () => { S.top = Math.min(240, S.top + 10); $('top').value = S.top; save(); labels(); layout(); };
 $('again').onclick = () => openStudio(true);
 $('back').onclick = () => { $('out').pause(); show('edit'); };
 
