@@ -70,7 +70,7 @@ details td:first-child{color:var(--mute);width:45%}
 #guide{position:absolute;left:4px;width:0;height:0;border:9px solid transparent;border-left:12px solid var(--acc);margin-top:-9px;pointer-events:none;transition:border-color .15s}
 #guide.talk{border-left-color:#3ad68f}
 #txt .w.r{opacity:.42}
-#toast{position:absolute;left:50%;bottom:calc(var(--sab) + 180px);transform:translateX(-50%);background:rgba(7,11,31,.9);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:14px;max-width:calc(100% - 32px);text-align:center;pointer-events:none;transition:opacity .3s}
+#toast{position:absolute;left:50%;bottom:calc(var(--sab) + 180px);transform:translateX(-50%);background:rgba(7,11,31,.9);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:14px;width:max-content;max-width:calc(100% - 32px);text-align:center;pointer-events:none;transition:opacity .3s}
 #toast.off{opacity:0}
 .bar{position:absolute;left:0;right:0;bottom:0;padding:10px 8px calc(var(--sab) + 14px);display:flex;flex-direction:column;gap:10px;background:linear-gradient(transparent,rgba(0,0,0,.75))}
 .row1,.row2{display:flex;align-items:center;justify-content:space-between;gap:6px}
@@ -320,7 +320,7 @@ function show(id){ if (id !== 'review') { const o = $('out'); o.pause(); o.curre
 function err(msg){ const e = $('err'); e.textContent = msg; e.classList.toggle('hide', !msg); }
 const esc = t => t.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = w => w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
-let W = [], spans = [], wIdx = 0, wordTarget = null, heard = 0;
+let W = [], spans = [], wIdx = 0, wordTarget = null, heard = 0, matched = 0;
 function buildWords(t){
   let html = '', hl = false; W = [];
   const re = /(\[[^\]\n]{1,80}\])|(\s+)|([^\s]+)/g; let m;
@@ -349,34 +349,54 @@ function syncIdx(){
   const pt = padTop(); let i = spans.findIndex(s => s.offsetTop - pt >= pos - S.size * 0.5);
   wIdx = i < 0 ? W.length : i; wordTarget = null; markRead(wIdx);
 }
+/* numeri in cifre -> lettere, perché il riconoscimento scrive "3" dove il copione dice "tre" */
+const NUM = ['zero','uno','due','tre','quattro','cinque','sei','sette','otto','nove','dieci','undici','dodici','tredici','quattordici','quindici','sedici','diciassette','diciotto','diciannove','venti'];
+const canon = w => /^\d+$/.test(w) && +w <= 20 ? NUM[+w] : w;
+function same(a, b){
+  a = canon(a); b = canon(b);
+  if (a === b) return true;
+  const n = Math.min(a.length, b.length);
+  if (n < 5 || Math.abs(a.length - b.length) > 2) return false;
+  let k = 0; while (k < n && a[k] === b[k]) k++;
+  return k >= Math.max(4, Math.ceil(Math.max(a.length, b.length) * 0.65));
+}
+/* quanto combaciano le ultime parole dette con il copione che finisce alla parola i (tollera una parola saltata o sbagliata) */
+function scoreAt(tail, i){
+  if (!same(W[i], tail[tail.length - 1])) return 0;
+  let sc = 0, a = tail.length - 1, b = i, miss = 0;
+  while (a >= 0 && b >= 0 && miss < 3) {
+    if (same(W[b], tail[a])) { sc += W[b].length > 3 ? 1 : 0.5; a--; b--; }
+    else if (a > 0 && same(W[b], tail[a - 1])) { a--; miss++; }
+    else if (b > 0 && same(W[b - 1], tail[a])) { b--; miss++; }
+    else { a--; b--; miss++; }
+  }
+  return sc;
+}
 function onWords(t){
   const raw = t.split(/\s+/).map(norm).filter(Boolean);
-  if (!raw.length || !W.length) return;
+  if (!raw.length || !W.length) return false;
   // unisce le parole spezzate dal riconoscimento ("all" + "ai" = "allai")
   const said = [];
-  raw.forEach(w => { const p = said.length ? said[said.length - 1] + w : ''; if (p && W.includes(p) && !W.includes(w)) said[said.length - 1] = p; else said.push(w); });
-  let best = -1, bestSc = 0;
-  const from = Math.max(0, wIdx - 10), to = Math.min(W.length, wIdx + 45);
-  // prova con l'ultima parola e senza (può essere ancora incompleta)
-  [said.slice(-5), said.slice(-6, -1)].forEach((tail, drop) => {
-    if (!tail.length) return;
-    for (let i = from; i < to; i++) {
-      let sc = 0;
-      for (let k = 0; k < tail.length; k++) {
-        const j = i - k; if (j < 0) break;
-        if (W[j] === tail[tail.length - 1 - k]) sc++; else if (k === 0) { sc = 0; break; }
-      }
+  raw.slice(-12).forEach(w => { const p = said.length ? said[said.length - 1] + w : ''; if (p && W.includes(p) && !W.includes(w)) said[said.length - 1] = p; else said.push(w); });
+  let best = -1, bestV = 0;
+  // l'ultima parola può essere incompleta o sbagliata: prova anche senza
+  for (let drop = 0; drop < 3 && drop < said.length; drop++) {
+    const tail = said.slice(Math.max(0, said.length - drop - 7), said.length - drop);
+    for (let i = 0; i < W.length; i++) {
+      const sc = scoreAt(tail, i);
       if (!sc) continue;
-      const ok = sc >= 2 || (W[i].length >= 4 && i >= wIdx && i <= wIdx + 3);
-      const val = sc - Math.abs(i - wIdx) * 0.03 - drop * 0.5;
-      if (ok && val > bestSc) { bestSc = val; best = i; }
+      // più il salto è grande, più parole devono combaciare
+      const d = i - wIdx, need = d >= -2 && d <= 5 ? 1 : d > 5 && d <= 20 ? 2.5 : 3.5;
+      const v = sc - Math.min(1.5, Math.abs(d) * 0.03) - drop * 0.4;
+      if (sc >= need && v > bestV) { bestV = v; best = i; }
     }
-  });
-  if (best < 0) return;
-  wIdx = best + 1; markRead(wIdx);
-  wordTarget = spans[best].offsetTop - padTop();
+  }
+  if (best < 0) return false;
+  wIdx = best + 1; matched = performance.now(); markRead(wIdx); aimWord();
+  return true;
 }
-window.tpDebug = { onWords, state: () => ({ wIdx, wordTarget, pos }), forceWords: () => { S.vmode = 'parole'; srOn = true; markRead(wIdx); } };
+/* porta in alto la riga della parola che stai per leggere */
+function aimWord(){ const s = spans[Math.min(wIdx, spans.length - 1)]; if (s) wordTarget = s.offsetTop - padTop(); }
 
 function layout(){
   const p = $('prompt'), t = $('txt');
@@ -389,6 +409,7 @@ function layout(){
   t.style.paddingBottom = pb + 'px';
   $('guide').style.top = (pt + S.size * 0.66) + 'px';
   maxPos = Math.max(0, t.scrollHeight - pb - pt - S.size * 1.32);
+  if (wordTarget !== null) aimWord();
   paint();
 }
 function paint(){
@@ -396,22 +417,33 @@ function paint(){
   $('txt').style.transform = `translateY(${-pos}px)` + (S.mirror ? ' scaleX(-1)' : '');
 }
 const rate = () => S.target > 0 ? Math.max(4, maxPos / S.target) : S.speed * (S.size / 40);
-let talking = false;
+let talking = false, vel = 0;
+const now = () => performance.now();
 function tick(ts){
   if (!running) return;
   const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0;
   last = ts;
-  if (S.vmode === 'parole' && srOn) { if (wordTarget !== null) pos += (wordTarget - pos) * Math.min(1, dt * 5); }
-  else if (S.vmode === 'voce' && meterOn) { if (talking) pos += dt * rate(); }
-  else pos += dt * rate();
+  let go = true;                                   // Manuale, oppure microfono non leggibile: non si resta mai bloccati
+  if (S.vmode !== 'man' && micOk()) go = talking;
+  if (S.vmode === 'parole' && srOn) {
+    const fresh = now() - heard < 2200;            // il riconoscimento sta rispondendo: comanda lui
+    if (fresh && wordTarget !== null) { pos += (wordTarget - pos) * Math.min(1, dt * 5); vel = 0; go = null; }
+    else if (fresh || !micOk()) go = false;        // parla fuori copione, o non c'è modo di saperlo
+  }
+  if (go !== null) { vel += ((go ? rate() : 0) - vel) * Math.min(1, dt * 12); pos += dt * vel; }
   paint();
   if (pos >= maxPos && S.vmode === 'man') { setRun(false); return; }
-  requestAnimationFrame(tick);
+  if (S.vmode === 'voce' && !micOk()) { if (deafT >= 0 && (deafT += dt) > 1.5) { deafT = -1; toast('Non sento il microfono: scorro a velocità fissa.', 4000); } } else deafT = 0;
+  raf = requestAnimationFrame(tick);
 }
+let armed = 0, raf = 0, deafT = 0;
 function setRun(on){
-  running = on; last = 0;
+  if (on && running) return;
+  running = on; last = 0; vel = 0;
+  if (on) { ensureAC(); armed = now(); }
   $('play').textContent = on ? '❚❚' : '▶';
-  if (on) requestAnimationFrame(tick);
+  cancelAnimationFrame(raf); deafT = 0;
+  if (on) raf = requestAnimationFrame(tick);
 }
 const step = dir => { pos += dir * S.size * 1.32 * 2; paint(); syncIdx(); };
 function faster(d){
@@ -421,40 +453,69 @@ function faster(d){
 }
 
 /* ---------- livello microfono ---------- */
-let ac = null, micSrc = null, meterOn = false;
+let ac = null, micSrc = null, meterOn = false, micSeen = false, micT0 = 0, micDead = 0, rebuilt = 0;
+const micTrack = () => stream && stream.getAudioTracks()[0];
+/* il livello è affidabile solo se l'audio arriva davvero */
+const micOk = () => { const t = micTrack(); return !!(meterOn && t && t.readyState === 'live' && !t.muted && ac && ac.state === 'running' && (micSeen || now() - micT0 < 3000)); };
 function ensureAC(){
   try {
-    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
-    if (ac.state === 'suspended') ac.resume();
+    if (!ac || ac.state === 'closed') ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state !== 'running') ac.resume().catch(() => {});   // su iPhone lo stato può essere anche "interrupted"
   } catch(e) {}
+}
+/* rilevatore di voce: si adatta al volume del microfono e al rumore della stanza */
+function newVad(){
+  let sm = 0, peak = 0, mins = [], cur = 1, t0 = 0, lastV = -1e9, prev = 0;
+  return (r, t) => {
+    const dt = Math.min(100, t - (prev || t)); prev = t;
+    sm = sm ? sm + (r - sm) * Math.min(1, dt / 60) : r;
+    if (sm < cur) cur = sm;
+    if (t - t0 > 500) { mins.push(cur); if (mins.length > 12) mins.shift(); cur = sm; t0 = t; }
+    const floor = Math.max(1e-5, Math.min(cur, ...mins));
+    peak = Math.max(sm, peak * Math.exp(-dt / 9000));
+    let th = Math.max(0.0008, floor * 2);
+    if (peak > floor * 4) th = Math.max(0.0008, floor * 1.6, Math.min(peak * 0.22, floor * 4));
+    if (sm > th) lastV = t;
+    return t - lastV < 650;
+  };
 }
 function startMeter(){
   stopMeter();
-  const tr = stream && stream.getAudioTracks()[0];
-  if (!tr || !ac) return;
+  const tr = micTrack();
+  if (!tr) return;
+  ensureAC();
+  if (!ac) return;
   try {
     micSrc = ac.createMediaStreamSource(new MediaStream([tr]));
-    const an = ac.createAnalyser(); an.fftSize = 512; micSrc.connect(an);
-    const buf = new Float32Array(an.fftSize), bar = $('lvl');
-    let floor = 0.01, lastVoice = 0;
-    meterOn = true;
+    const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 110;   // toglie rimbombi e vento
+    const an = ac.createAnalyser(); an.fftSize = 2048;
+    micSrc.connect(hp); hp.connect(an);
+    const buf = new Float32Array(an.fftSize), bar = $('lvl'), vad = newVad(), me = micSrc;
+    meterOn = true; micSeen = false; micT0 = now(); micDead = 0;
+    let lastTry = 0;
     const loop = () => {
-      if (!meterOn) return;
+      if (!meterOn || micSrc !== me) return;
       an.getFloatTimeDomainData(buf);
       let s = 0, pk = 0;
-      for (let i = 0; i < buf.length; i++) { const v = buf[i]; s += v * v; if (Math.abs(v) > pk) pk = Math.abs(v); }
-      const r = Math.sqrt(s / buf.length), now = performance.now();
-      if (r < floor) floor = r; else floor += (r - floor) * 0.0015;
-      if (r > Math.max(0.012, floor * 3)) lastVoice = now;
-      talking = now - lastVoice < 450;
-      $('guide').classList.toggle('talk', (S.vmode === 'voce' && talking) || (S.vmode === 'parole' && now - heard < 900));
-      const lvl = Math.min(1, r * 5);
+      for (let i = 0; i < buf.length; i++) { const v = Math.abs(buf[i]); s += v * v; if (v > pk) pk = v; }
+      const r = Math.sqrt(s / buf.length), t = now();
+      if (pk > 0) { micSeen = true; micDead = 0; } else if (!micDead) micDead = t;
+      // audio fermo: prova a riattivarlo, poi a ricollegarlo da capo
+      if (t - lastTry > 1000) {
+        if (ac.state !== 'running') { lastTry = t; ensureAC(); }
+        else if (micDead && t - micDead > 2500 && rebuilt < 3 && !tr.muted && tr.readyState === 'live') {
+          rebuilt++; const old = ac; ac = null; ensureAC(); startMeter(); old.close().catch(() => {}); return;
+        }
+      }
+      talking = pk > 0 || micDead && t - micDead < 650 ? vad(r, t) : false;
+      $('guide').classList.toggle('talk', S.vmode !== 'man' && (talking || S.vmode === 'parole' && t - heard < 900));
+      const lvl = Math.min(1, Math.sqrt(r) * 2);
       bar.style.height = Math.round(lvl * 100) + '%';
-      bar.style.background = pk > 0.97 ? '#ff3b4e' : lvl > 0.06 ? '#3ad68f' : '#9aa6d6';
+      bar.style.background = pk > 0.97 ? '#ff3b4e' : talking ? '#3ad68f' : '#9aa6d6';
       requestAnimationFrame(loop);
     };
     loop();
-  } catch(e) {}
+  } catch(e) { meterOn = false; }
 }
 function stopMeter(){
   meterOn = false; talking = false; $('lvl').style.height = '0'; $('guide').classList.remove('talk');
@@ -625,40 +686,93 @@ $('fxCmp').addEventListener('pointerdown', () => cmp(true));
 
 /* ---------- modalità di scorrimento: Manuale, Voce, Parole ---------- */
 const MODES = { man: ['✋', 'Manuale: scorre alla velocità impostata.'], voce: ['🎙', 'Voce: va avanti solo quando parli.'], parole: ['🗣', 'Parole: segue il copione mentre leggi (sperimentale).'] };
-let sr = null, srOn = false, toastT = null;
-function toast(m){ const t = $('toast'); t.textContent = m; t.classList.remove('off'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('off'), 2600); }
+let sr = null, srOn = false, toastT = null, srFails = 0, srTimer = null, srBorn = 0, srGot = false, srWatch = null, talkAcc = 0;
+function toast(m, ms = 2600){ const t = $('toast'); t.textContent = m; t.classList.remove('off'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('off'), ms); }
+const SR = () => window.SpeechRecognition || window.webkitSpeechRecognition;
 function srStart(){
-  const R = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!R) return false;
-  if (sr) return true;
-  sr = new R(); sr.lang = 'it-IT'; sr.continuous = true; sr.interimResults = true; sr.maxAlternatives = 1;
-  sr.onresult = e => {
-    let t = ''; for (let i = e.resultIndex; i < e.results.length; i++) t += ' ' + e.results[i][0].transcript;
-    heard = performance.now();
-    if (running) onWords(t);
-  };
-  sr.onerror = e => {
-    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-      srStop(); setMode('voce');
-      toast('Riconoscimento vocale non permesso: passo alla modalità Voce. Su iPhone attiva Impostazioni › Generali › Tastiera › Dettatura.');
-    }
-  };
-  sr.onend = () => { if (srOn && sr) setTimeout(() => { try { sr && sr.start(); } catch(e) {} }, 250); };
-  srOn = true;
-  try { sr.start(); } catch(e) {}
+  if (!SR()) return false;
+  if (srOn) return true;
+  srOn = true; srFails = 0; srGot = false; talkAcc = 0;
+  srOpen();
+  clearInterval(srWatch); srWatch = setInterval(srCheck, 500);
   return true;
 }
-function srStop(){ srOn = false; if (sr) { const r = sr; sr = null; try { r.abort(); } catch(e) {} } }
+/* ogni sessione usa un oggetto nuovo: riavviare quello vecchio a volte fallisce in silenzio */
+function srOpen(){
+  clearTimeout(srTimer);
+  if (!srOn) return;
+  srKill();
+  const r = new (SR())(); sr = r; srBorn = now();
+  let got = false;
+  r.lang = 'it-IT'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+  r.onresult = e => {
+    if (sr !== r) return;
+    let t = ''; for (let i = Math.max(0, Math.min(e.resultIndex, e.results.length - 3)); i < e.results.length; i++) t += ' ' + e.results[i][0].transcript;
+    if (!t.trim()) return;
+    heard = now(); got = srGot = true; srFails = 0; talkAcc = 0;
+    if (running) onWords(t);
+  };
+  r.onerror = e => {
+    if (sr !== r) return;
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'language-not-supported') srGiveUp();
+    else if (e.error !== 'no-speech' && e.error !== 'aborted') srFails++;
+  };
+  r.onend = () => {
+    if (sr !== r) return;
+    sr = null;
+    if (!got && now() - srBorn < 1500) srFails++;
+    srAgain();
+  };
+  try { r.start(); } catch(e) { sr = null; srFails++; srAgain(); }
+}
+function srAgain(){
+  if (!srOn) return;
+  if (srFails >= 4) { srGiveUp(); return; }
+  clearTimeout(srTimer); srTimer = setTimeout(srOpen, 150 + srFails * 350);
+}
+function srKill(){ if (sr) { const r = sr; sr = null; r.onresult = r.onerror = r.onend = null; try { r.abort(); } catch(e) {} } }
+function srStop(){ srOn = false; clearTimeout(srTimer); clearInterval(srWatch); srKill(); }
+/* sorveglianza: se parli e non arriva niente riparte; se toglie il microfono al video si ferma */
+let muteT = 0;
+function srCheck(){
+  if (!srOn) return;
+  const tr = micTrack();
+  if (tr && (tr.muted || tr.readyState !== 'live')) { if (++muteT >= 3) { muteT = 0; srGiveUp(); } return; }
+  muteT = 0;
+  if (!sr) return;
+  if (talking && now() - heard > 1500) talkAcc += 0.5;
+  if (talkAcc >= 4) { talkAcc = 0; srFails++; if (srFails >= 3) srGiveUp(); else srOpen(); }
+  else if (!micOk() && running && !srGot && now() - Math.max(armed, srBorn) > 8000) srGiveUp();
+}
+function srGiveUp(){
+  srStop();
+  S.vmode = 'voce'; $('vmode').value = 'voce'; save(); applyMode();
+  const app = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  toast('Il riconoscimento delle parole qui non risponde: continuo in modalità Voce.' + (app ? ' Dall\'icona sulla Home può non essere disponibile: prova ad aprire la pagina in Safari.' : ''), 6000);
+  setTimeout(reviveMic, 600);
+}
+/* microfono spento dal sistema: lo riapre, ma mai durante una registrazione (il video perderebbe l'audio) */
+async function reviveMic(){
+  if ($('studio').classList.contains('hide') || (rec && rec.state === 'recording') || busy) return;
+  const tr = micTrack();
+  if (tr && tr.readyState === 'live' && !tr.muted) { ensureAC(); return; }
+  if (!stream && S.vmode === 'man') return;
+  try { if (camMode) { if (stream) await startCam(); } else { stopCam(); await ensureMic(); } } catch(e) {}
+}
+let micWait = false;
 async function ensureMic(){
-  if (stream || camMode) return;
+  if (stream || camMode || micWait) return;
+  micWait = true;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); startMeter(); }
-  catch(e) { toast('Senza microfono la modalità Voce non funziona.'); }
+  catch(e) { toast('Microfono non disponibile: scorro a velocità fissa.', 4000); }
+  micWait = false;
 }
 function applyMode(){
   $('modeBtn').textContent = MODES[S.vmode][0];
   markRead(S.vmode === 'parole' ? wIdx : 0);
   if (S.vmode === 'parole') {
-    if (!srStart()) { setMode('voce'); toast('Questo browser non riconosce le parole: uso la modalità Voce.'); return; }
+    if (camMode && !stream) return;      // parte dopo la fotocamera, altrimenti si rubano il microfono
+    if (!srStart()) { S.vmode = 'voce'; $('vmode').value = 'voce'; save(); applyMode(); toast('Questo browser non riconosce le parole: uso la modalità Voce.', 5000); return; }
   } else srStop();
   if (S.vmode !== 'man') ensureMic();
 }
@@ -666,7 +780,10 @@ function setMode(m){ S.vmode = m; $('vmode').value = m; save(); applyMode(); }
 $('modeBtn').onclick = () => {
   ensureAC();
   const k = Object.keys(MODES), m = k[(k.indexOf(S.vmode) + 1) % k.length];
+  if (m === 'parole') syncIdx();
   setMode(m); toast(MODES[m][1]);
+  if (m !== 'man') setRun(true);         // scelta la voce, è subito pronta: non serve premere anche ▶
+  else { if (!(rec && rec.state === 'recording')) setRun(false); setTimeout(reviveMic, 600); }
 };
 
 /* ---------- fotocamera ---------- */
@@ -682,6 +799,7 @@ async function startCam(){
   const m = S.facing === 'user';
   v.classList.toggle('mir', m); $('fxc').classList.toggle('mir', m);
   await v.play().catch(()=>{});
+  rebuilt = 0;
   startMeter();
   updateFx();
 }
@@ -716,9 +834,9 @@ async function openStudio(withCam){
   applyMode();
   if (withCam) {
     if (!navigator.mediaDevices?.getUserMedia) { show('edit'); err('Questo browser non dà accesso alla fotocamera. Apri la pagina in Safari (iPhone) o Chrome (Android), da un indirizzo https.'); return; }
-    try { await startCam(); }
+    try { await startCam(); applyMode(); }
     catch(e){
-      show('edit'); keepAwake(false);
+      show('edit'); srStop(); keepAwake(false);
       err(e.name === 'NotAllowedError'
         ? 'Accesso a fotocamera e microfono negato. Su iPhone: Impostazioni › Safari › Fotocamera e Microfono › Consenti, poi ricarica la pagina.'
         : 'Non riesco ad aprire la fotocamera (' + e.name + '). Chiudi le altre app che la usano e riprova.');
@@ -771,7 +889,7 @@ async function toggleRec(){
   $('time').classList.remove('idle');
   ['flipCam','close','fxBtn'].forEach(id => $(id).disabled = true);
   clockT = setInterval(() => $('clock').textContent = fmt((Date.now() - recStart)/1000), 250);
-  if (S.auto) setRun(true);
+  if (S.auto || S.vmode !== 'man') setRun(true);
 }
 function alertBox(m){ $('nocam').textContent = m; $('nocam').classList.remove('hide'); }
 
@@ -810,7 +928,7 @@ async function shareVideo(){
 $('openCam').onclick = () => openStudio(true);
 $('openText').onclick = () => openStudio(false);
 $('close').onclick = closeStudio;
-$('play').onclick = () => setRun(!running);
+$('play').onclick = () => { if (!running && S.vmode === 'parole') syncIdx(); setRun(!running); };
 $('restart').onclick = () => { pos = 0; paint(); resetWords(); };
 $('slow').onclick = () => faster(-1);
 $('fast').onclick = () => faster(1);
@@ -834,11 +952,13 @@ pr.addEventListener('pointermove', e => {
   if (Math.abs(dy) > 4) moved = true;
   if (moved) { pos -= dy; dragY = e.clientY; paint(); }
 });
-pr.addEventListener('pointerup', () => { if (!moved) setRun(!running); else syncIdx(); dragY = null; });
+pr.addEventListener('pointerup', () => { if (!moved) { setRun(!running); if (S.vmode !== 'man') toast(running ? MODES[S.vmode][1] : 'In pausa: tocca il testo per ripartire.'); } else syncIdx(); dragY = null; });
 pr.addEventListener('pointercancel', () => { dragY = null; });
 
 window.addEventListener('resize', () => { if (!$('studio').classList.contains('hide')) layout(); });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && stream) keepAwake(true); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && stream) { keepAwake(true); ensureAC(); setTimeout(reviveMic, 800); if (srOn && !sr) srAgain(); } });
+/* su iPhone l'audio si riattiva solo con un tocco: ogni tocco nello studio è buono */
+$('studio').addEventListener('pointerdown', () => { if (ac && ac.state !== 'running') ensureAC(); }, true);
 
 /* telecomando Bluetooth e tastiera */
 document.addEventListener('keydown', e => {
